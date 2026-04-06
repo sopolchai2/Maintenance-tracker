@@ -1,0 +1,1622 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maintenance Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f0;
+            color: #1a1a1a;
+            font-size: 15px;
+        }
+
+        .app {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 1.5rem 1rem 3rem;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #E1F5EE;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .btn-logout {
+            padding: 6px 14px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+            border-bottom: 1.5px solid #e0e0d8;
+            overflow-x: auto;
+        }
+
+        .tab {
+            font-size: 14px;
+            padding: 9px 16px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: #888;
+            border-bottom: 2.5px solid transparent;
+            margin-bottom: -1.5px;
+            font-family: inherit;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+            .tab.active {
+                color: #1D9E75;
+                border-bottom-color: #1D9E75;
+            }
+
+            .tab:hover:not(.active) {
+                color: #444;
+            }
+
+        .card {
+            background: #fff;
+            border: 1px solid #e8e8e0;
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .login-wrap {
+            max-width: 400px;
+            margin: 4rem auto;
+        }
+
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 8px;
+        }
+
+        .device-btn {
+            padding: 10px 8px;
+            border: 1px solid #e0e0d8;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px;
+            color: #333;
+            font-family: inherit;
+            transition: all .15s;
+        }
+
+            .device-btn:hover {
+                border-color: #aaa;
+            }
+
+            .device-btn.selected {
+                border-color: #1D9E75;
+                background: #E1F5EE;
+                color: #0F6E56;
+                font-weight: 600;
+            }
+
+        .device-icon {
+            font-size: 22px;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+            .form-row.full {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row.three {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+
+        .field label {
+            font-size: 13px;
+            color: #666;
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .field input, .field select, .field textarea {
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 9px 11px;
+            font-size: 14px;
+            font-family: inherit;
+            color: #1a1a1a;
+            background: #fff;
+            outline: none;
+            transition: border-color .15s;
+        }
+
+            .field input:focus, .field select:focus, .field textarea:focus {
+                border-color: #1D9E75;
+                box-shadow: 0 0 0 3px rgba(29,158,117,.08);
+            }
+
+        .field textarea {
+            resize: vertical;
+            min-height: 72px;
+            line-height: 1.6;
+        }
+
+        .field-hint {
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 4px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            padding: 9px 22px;
+            background: #1D9E75;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+            .btn-primary:hover {
+                background: #0F6E56;
+            }
+
+            .btn-primary:disabled {
+                background: #aaa;
+                cursor: not-allowed;
+            }
+
+        .btn-secondary {
+            padding: 9px 22px;
+            background: #fff;
+            color: #333;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            border: 1px solid #ddd;
+            background: #fff;
+            color: #333;
+        }
+
+            .btn-sm:hover {
+                background: #f5f5f5;
+            }
+
+        .btn-sm-danger {
+            padding: 5px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            border: 1px solid #F7C1C1;
+            background: #FCEBEB;
+            color: #A32D2D;
+        }
+
+        .btn-sm-green {
+            padding: 5px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            border: 1px solid #9FE1CB;
+            background: #E1F5EE;
+            color: #0F6E56;
+            font-weight: 600;
+        }
+
+        .toast {
+            margin-top: 12px;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+            .toast.success {
+                background: #E1F5EE;
+                color: #0F6E56;
+                border: 1px solid #9FE1CB;
+                display: block;
+            }
+
+            .toast.error {
+                background: #FCEBEB;
+                color: #A32D2D;
+                border: 1px solid #F7C1C1;
+                display: block;
+            }
+
+            .toast.pending {
+                background: #f3f3ee;
+                color: #666;
+                border: 1px solid #ddd;
+                display: block;
+            }
+
+        .odo-car-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px,1fr));
+            gap: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .odo-car-card {
+            background: #fff;
+            border: 1px solid #e8e8e0;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+        }
+
+        .odo-car-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .odo-current {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1D9E75;
+        }
+
+        .odo-date {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+
+        .odo-input-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+            .odo-input-row input {
+                flex: 1;
+                min-width: 80px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                padding: 7px 10px;
+                font-size: 13px;
+                font-family: inherit;
+                color: #1a1a1a;
+                background: #fff;
+                outline: none;
+            }
+
+                .odo-input-row input:focus {
+                    border-color: #1D9E75;
+                }
+
+        .alert-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px,1fr));
+            gap: 10px;
+        }
+
+        .alert-card {
+            border-radius: 10px;
+            padding: 12px 14px;
+            border: 1px solid;
+        }
+
+            .alert-card.overdue {
+                background: #FCEBEB;
+                border-color: #F7C1C1;
+            }
+
+            .alert-card.soon {
+                background: #FAEEDA;
+                border-color: #FAC775;
+            }
+
+            .alert-card.ok {
+                background: #E1F5EE;
+                border-color: #9FE1CB;
+            }
+
+        .alert-card-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .alert-card-sub {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.7;
+        }
+
+        .alert-card.overdue .alert-card-title {
+            color: #A32D2D;
+        }
+
+        .alert-card.soon .alert-card-title {
+            color: #633806;
+        }
+
+        .alert-card.ok .alert-card-title {
+            color: #0F6E56;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .summary-card {
+            background: #f7f7f2;
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+            .summary-card .s-label {
+                font-size: 12px;
+                color: #999;
+                margin-bottom: 4px;
+            }
+
+            .summary-card .s-val {
+                font-size: 20px;
+                font-weight: 600;
+            }
+
+        .report-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+            .report-controls select, .report-controls input {
+                font-size: 13px;
+                padding: 7px 12px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                font-family: inherit;
+                background: #fff;
+                color: #333;
+            }
+
+            .report-controls input {
+                width: 140px;
+            }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f7f7f2;
+            color: #888;
+            font-weight: 600;
+            padding: 9px 10px;
+            text-align: left;
+            font-size: 12px;
+            border-bottom: 1px solid #e8e8e0;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #f0f0e8;
+            color: #1a1a1a;
+            vertical-align: middle;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: #fafaf5;
+        }
+
+        .settings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .settings-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #f7f7f2;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .settings-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .settings-add-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+            .settings-add-row input {
+                flex: 1;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                padding: 8px 11px;
+                font-size: 14px;
+                font-family: inherit;
+                outline: none;
+            }
+
+                .settings-add-row input:focus {
+                    border-color: #1D9E75;
+                }
+
+        .car-info-card {
+            background: #fff;
+            border: 1px solid #e8e8e0;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 10px;
+        }
+
+        .car-info-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .car-info-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        .car-info-field label {
+            font-size: 11px;
+            color: #aaa;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .car-info-field input {
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+        }
+
+            .car-info-field input:focus {
+                border-color: #1D9E75;
+            }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-ac {
+            background: #E1F5EE;
+            color: #0F6E56;
+        }
+
+        .badge-car {
+            background: #E6F1FB;
+            color: #0C447C;
+        }
+
+        .badge-admin {
+            background: #FAEEDA;
+            color: #633806;
+        }
+
+        .badge-user {
+            background: #f3f3ee;
+            color: #666;
+        }
+
+        .badge-active {
+            background: #E1F5EE;
+            color: #0F6E56;
+        }
+
+        .badge-trial {
+            background: #FAEEDA;
+            color: #633806;
+        }
+
+        .badge-expired {
+            background: #FCEBEB;
+            color: #A32D2D;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid #f0f0e8;
+            margin: 1.25rem 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .modal-bg.open {
+                display: flex;
+            }
+
+        .modal {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 460px;
+            margin: 1rem;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+            .modal h3 {
+                font-size: 16px;
+                font-weight: 600;
+                margin-bottom: 1rem;
+            }
+
+        .modal-footer {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 1.25rem;
+        }
+
+        @media (max-width: 600px) {
+            .form-row, .form-row.three {
+                grid-template-columns: 1fr;
+            }
+
+            .device-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .odo-car-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .car-info-fields {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1D9E75">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MainTrack">
+
+
+</head>
+<body>
+<div class="app">
+
+  <!-- LOGIN -->
+  <div id="page-login">
+    <div class="login-wrap">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:1.5rem">
+        <div class="header-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M4 6h14M4 11h14M4 16h8" stroke="#1D9E75" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h1>Maintenance Tracker</h1>
+      </div>
+      <div class="card">
+        <div class="section-label" style="margin-bottom:1rem">เข้าสู่ระบบ</div>
+        <div class="form-row full" style="margin-bottom:14px">
+          <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="your@email.com"></div>
+        </div>
+        <div class="form-row full">
+          <div class="field"><label>Password</label><input type="password" id="login-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        </div>
+        <div class="btn-row"><button class="btn-primary" id="btn-login" onclick="doLogin()">เข้าสู่ระบบ</button></div>
+        <div class="toast" id="login-toast"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="page-app" style="display:none">
+    <div class="header">
+      <div class="header-left">
+        <div class="header-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M4 6h14M4 11h14M4 16h8" stroke="#1D9E75" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <div><h1>Maintenance Tracker</h1><div class="subtitle" id="user-subtitle"></div></div>
+      </div>
+      <div class="user-info">
+        <span id="user-name-display" style="font-weight:500"></span>
+        <button class="btn-logout" onclick="doLogout()">ออกจากระบบ</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('entry')">📋 บันทึก</button>
+      <button class="tab" onclick="switchTab('report')">📊 รายงาน</button>
+      <button class="tab" onclick="switchTab('alerts')">🔔 แจ้งเตือน</button>
+      <button class="tab" onclick="switchTab('settings')">⚙️ ตั้งค่า</button>
+      <button class="tab" id="tab-admin-btn" style="display:none" onclick="switchTab('admin')">👑 Admin</button>
+    </div>
+
+    <!-- TAB: Entry -->
+    <div id="tab-entry">
+      <div class="card">
+        <div class="card-header">
+          <div class="section-label">อุปกรณ์ของคุณ</div>
+          <button class="btn-sm-green" onclick="openModal('modal-device')">+ เพิ่มอุปกรณ์</button>
+        </div>
+        <div class="device-grid" id="device-grid"><div class="empty-state">⏳</div></div>
+      </div>
+      <div class="card" id="form-card" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+          <div class="section-label" style="margin:0" id="form-title">รายละเอียด</div>
+        </div>
+        <div id="form-ac" style="display:none">
+          <div class="form-row">
+            <div class="field"><label>📅 Date</label><input type="date" id="ac-date"></div>
+            <div class="field"><label>🔧 Detail</label><select id="ac-detail"><option value="">— เลือก —</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>💰 Amount (฿)</label><input type="number" id="ac-amount" placeholder="0" min="0"></div>
+            <div class="field"><label>👷 ช่างเทคนิค</label><select id="ac-tech"><option value="">— เลือก —</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>⏰ แจ้งเตือนใน (เดือน)</label><input type="number" id="ac-next-months" placeholder="เช่น 6" min="0"><div class="field-hint">ระบบคำนวณวันให้อัตโนมัติ</div></div>
+            <div class="field"><label>📅 หรือวันที่ถัดไป</label><input type="date" id="ac-next-date"></div>
+          </div>
+          <div class="form-row full"><div class="field"><label>📝 Remarks</label><textarea id="ac-remarks" placeholder="หมายเหตุ..."></textarea></div></div>
+        </div>
+        <div id="form-car" style="display:none">
+          <div class="form-row">
+            <div class="field"><label>📅 Date</label><input type="date" id="car-date"></div>
+            <div class="field"><label>🔧 Detail</label><select id="car-detail"><option value="">— เลือก —</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>💰 Amount (฿)</label><input type="number" id="car-amount" placeholder="0" min="0"></div>
+            <div class="field"><label>🏪 อู่ / ศูนย์บริการ</label><select id="car-garage"><option value="">— เลือก —</option></select></div>
+          </div>
+          <div class="form-row three">
+            <div class="field"><label>🚗 ODO ณ วันนี้ (km)</label><input type="number" id="car-odo" placeholder="เช่น 50000" min="0"></div>
+            <div class="field"><label>⏰ แจ้งเตือนใน (เดือน)</label><input type="number" id="car-next-months" placeholder="เช่น 3" min="0"></div>
+            <div class="field"><label>📏 แจ้งเตือนที่ ODO (km)</label><input type="number" id="car-next-odo" placeholder="เช่น 55000" min="0"></div>
+          </div>
+          <div class="form-row full"><div class="field"><label>📝 Remarks</label><textarea id="car-remarks" placeholder="หมายเหตุ..."></textarea></div></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="btn-save" onclick="submitRecord()">💾 บันทึกข้อมูล</button>
+          <button class="btn-secondary" onclick="clearForm()">🗑 ล้างข้อมูล</button>
+        </div>
+        <div class="toast" id="entry-toast"></div>
+      </div>
+    </div>
+
+    <!-- TAB: Report -->
+    <div id="tab-report" style="display:none">
+      <div class="card">
+        <div class="summary-grid">
+          <div class="summary-card"><div class="s-label">รายการทั้งหมด</div><div class="s-val" id="sum-total">—</div></div>
+          <div class="summary-card"><div class="s-label">ค่าใช้จ่ายรวม</div><div class="s-val" id="sum-amount">—</div></div>
+          <div class="summary-card"><div class="s-label">รายการเดือนนี้</div><div class="s-val" id="sum-month">—</div></div>
+        </div>
+        <div class="report-controls">
+          <select id="report-device" onchange="loadReport()"><option value="all">ทุกอุปกรณ์</option></select>
+          <select id="report-type" onchange="filterReportType()">
+            <option value="all">ทุกประเภท</option>
+            <option value="ac">❄️ แอร์</option>
+            <option value="car">🚗 รถยนต์</option>
+          </select>
+          <select id="report-detail" onchange="loadReport()"><option value="all">ทุก Detail</option></select>
+          <input type="text" id="report-search" placeholder="ค้นหา..." oninput="loadReport()">
+          <button class="btn-secondary" onclick="exportCSV()">⬇ CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>วันที่</th><th>อุปกรณ์</th><th>Detail</th><th style="text-align:right">ODO (km)</th><th style="text-align:right">Amount (฿)</th><th>ช่าง / อู่</th><th>แจ้งเตือน</th><th>Remarks</th><th></th></tr></thead>
+            <tbody id="report-body"><tr><td colspan="9" class="empty-state">⏳</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Alerts -->
+    <div id="tab-alerts" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <div class="section-label">🚗 บันทึก ODO ประจำวัน</div>
+          <input type="date" id="odo-log-date" style="font-size:13px;padding:6px 10px;border:1px solid #ddd;border-radius:8px;font-family:inherit;background:#fff">
+        </div>
+        <div class="odo-car-grid" id="odo-car-grid"><div class="empty-state">⏳</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="section-label">📋 ประวัติ ODO</div>
+          <select id="odo-history-filter" onchange="loadOdoHistory()" style="font-size:13px;padding:6px 10px;border:1px solid #ddd;border-radius:8px;font-family:inherit;background:#fff"><option value="all">ทุกคัน</option></select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>วันที่</th><th>รถ</th><th style="text-align:right">ODO (km)</th><th>หมายเหตุ</th><th></th></tr></thead>
+            <tbody id="odo-history-body"><tr><td colspan="5" class="empty-state">⏳</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="card">
+        <div class="card-header">
+          <div class="section-label">🔔 รายการแจ้งเตือน</div>
+          <select id="alert-filter" onchange="loadAlerts()" style="font-size:13px;padding:6px 10px;border:1px solid #ddd;border-radius:8px;font-family:inherit;background:#fff"><option value="all">ทุกอุปกรณ์</option></select>
+        </div>
+        <div id="alert-list"><div class="empty-state">⏳</div></div>
+      </div>
+    </div>
+
+    <!-- TAB: Settings -->
+    <div id="tab-settings" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <div class="section-label">❄️ 🚗 อุปกรณ์ของฉัน</div>
+          <button class="btn-sm-green" onclick="openModal('modal-device')">+ เพิ่ม</button>
+        </div>
+        <div class="settings-list" id="settings-devices-list"><div class="empty-state">⏳</div></div>
+      </div>
+      <div class="card" id="car-info-section" style="display:none">
+        <div class="card-header">
+          <div class="section-label">🚗 ประกันภัย & ภาษีรถยนต์</div>
+          <button class="btn-sm-green" onclick="saveCarInfoAll()">💾 บันทึกทั้งหมด</button>
+        </div>
+        <div id="car-info-list"></div>
+        <div class="toast" id="car-info-toast"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="section-label">🔧 รายการ Detail (แอร์)</div></div>
+        <div class="settings-list" id="settings-ac-details-list"><div class="empty-state">ยังไม่มีรายการเพิ่มเติม</div></div>
+        <div class="settings-add-row">
+          <input type="text" id="new-ac-detail" placeholder="เช่น Deep cleaning...">
+          <button class="btn-sm-green" onclick="addCustomDetail('ac')">+ เพิ่ม</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="section-label">🔧 รายการ Detail (รถ)</div></div>
+        <div class="settings-list" id="settings-car-details-list"><div class="empty-state">ยังไม่มีรายการเพิ่มเติม</div></div>
+        <div class="settings-add-row">
+          <input type="text" id="new-car-detail" placeholder="เช่น A/C filter change...">
+          <button class="btn-sm-green" onclick="addCustomDetail('car')">+ เพิ่ม</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="section-label">👷 ช่างแอร์</div></div>
+        <div class="settings-list" id="settings-ac-tech-list"><div class="empty-state">ยังไม่มีช่าง</div></div>
+        <div class="settings-add-row">
+          <input type="text" id="new-ac-tech-name" placeholder="ชื่อช่าง...">
+          <button class="btn-sm-green" onclick="addTechnician('ac')">+ เพิ่ม</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="section-label">🏪 อู่ / ศูนย์บริการรถ</div></div>
+        <div class="settings-list" id="settings-car-garage-list"><div class="empty-state">ยังไม่มีอู่</div></div>
+        <div class="settings-add-row">
+          <input type="text" id="new-car-garage-name" placeholder="ชื่ออู่...">
+          <button class="btn-sm-green" onclick="addTechnician('car')">+ เพิ่ม</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Admin -->
+    <div id="tab-admin" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <div class="section-label">👑 จัดการ Users</div>
+          <button class="btn-sm-green" onclick="openModal('modal-user')">+ เพิ่ม User</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ชื่อ</th><th>Email</th><th>Role</th><th>Subscription</th><th>หมดอายุ</th><th>แก้ไข</th></tr></thead>
+            <tbody id="admin-users-body"><tr><td colspan="6" class="empty-state">⏳</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add Device -->
+<div class="modal-bg" id="modal-device">
+  <div class="modal">
+    <h3>เพิ่มอุปกรณ์ใหม่</h3>
+    <div class="form-row full" style="margin-bottom:14px"><div class="field"><label>ชื่ออุปกรณ์</label><input type="text" id="new-device-name" placeholder="เช่น แอร์ห้องนอน, Toyota Fortuner"></div></div>
+    <div class="form-row full"><div class="field"><label>ประเภท</label><select id="new-device-type"><option value="ac">❄️ แอร์</option><option value="car">🚗 รถยนต์</option></select></div></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-device')">ยกเลิก</button>
+      <button class="btn-primary" onclick="addDevice()">เพิ่มอุปกรณ์</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add User -->
+<div class="modal-bg" id="modal-user">
+  <div class="modal">
+    <h3>เพิ่ม User ใหม่</h3>
+    <div class="form-row full" style="margin-bottom:14px"><div class="field"><label>ชื่อ</label><input type="text" id="new-user-name"></div></div>
+    <div class="form-row full" style="margin-bottom:14px"><div class="field"><label>Email</label><input type="email" id="new-user-email"></div></div>
+    <div class="form-row full" style="margin-bottom:14px"><div class="field"><label>Password</label><input type="password" id="new-user-password"></div></div>
+    <div class="form-row" style="margin-bottom:14px">
+      <div class="field"><label>Role</label><select id="new-user-role"><option value="user">User</option><option value="admin">Admin</option></select></div>
+      <div class="field"><label>Subscription</label><select id="new-user-sub"><option value="trial">Trial</option><option value="active">Active</option><option value="expired">Expired</option></select></div>
+    </div>
+    <div class="form-row full"><div class="field"><label>วันหมดอายุ</label><input type="date" id="new-user-expiry"></div></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-user')">ยกเลิก</button>
+      <button class="btn-primary" onclick="addUser()">เพิ่ม User</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://keqwjlhdpfqzpmnzdemj.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlcXdqbGhkcGZxenBtbnpkZW1qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0MDY2ODMsImV4cCI6MjA5MDk4MjY4M30.8HEQLAQ3TM1EtjP_DczYOZH5KMW1NPalsCdxYlJ5n_E';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentProfile = null;
+let selectedDevice = null;
+let myDevices = [];
+let myTechnicians = [];
+let myCustomDetails = [];
+let showSnoozed = false;
+
+const DEFAULT_AC_DETAILS = ['Cleaning', 'Component replace'];
+const DEFAULT_CAR_DETAILS = ['Engine oil / filter change', 'Gear oil / filter change', 'Fuel filter change', 'Aircon cleaning', 'Suspension component change', 'Engine component change', 'Electrical component change', 'Chassis component change'];
+
+// ====== AUTH ======
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-password').value;
+  if (!email || !pass) { showToast('login-toast', 'กรุณากรอก Email และ Password', 'error'); return; }
+  const btn = document.getElementById('btn-login');
+  btn.disabled = true;
+  showToast('login-toast', '⏳ กำลังเข้าสู่ระบบ...', 'pending');
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) { showToast('login-toast', '❌ ' + error.message, 'error'); btn.disabled = false; return; }
+  await initApp(data.user);
+  btn.disabled = false;
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  currentUser = null; currentProfile = null; selectedDevice = null;
+  document.getElementById('page-login').style.display = 'block';
+  document.getElementById('page-app').style.display = 'none';
+}
+
+async function initApp(user) {
+  currentUser = user;
+  const { data: profile } = await sb.from('users').select('*').eq('id', user.id).single();
+  if (!profile) { showToast('login-toast', '❌ ไม่พบข้อมูล User', 'error'); await sb.auth.signOut(); return; }
+  currentProfile = profile;
+  document.getElementById('page-login').style.display = 'none';
+  document.getElementById('page-app').style.display = 'block';
+  document.getElementById('user-name-display').textContent = profile.name;
+  document.getElementById('user-subtitle').textContent = profile.role === 'admin' ? 'Admin' : 'สมาชิก — ' + profile.subscription_status;
+  if (profile.role === 'admin') document.getElementById('tab-admin-btn').style.display = 'inline-block';
+  const today = new Date().toISOString().split('T')[0];
+  ['ac-date', 'car-date', 'odo-log-date'].forEach(id => document.getElementById(id).value = today);
+  await Promise.all([loadDevices(), loadTechnicians(), loadCustomDetails()]);
+  switchTab('entry');
+}
+
+// ====== DEVICES ======
+async function loadDevices() {
+  const { data } = await sb.from('devices').select('*').eq('user_id', currentUser.id).order('created_at');
+  myDevices = data || [];
+  renderDeviceGrid();
+  renderReportDeviceFilter();
+  renderAlertFilter();
+  renderOdoHistoryFilter();
+  renderSettingsDevices();
+  renderCarInfoSection();
+}
+
+function renderDeviceGrid() {
+  const grid = document.getElementById('device-grid');
+  if (!myDevices.length) { grid.innerHTML = '<div style="color:#aaa;font-size:13px;padding:8px">ยังไม่มีอุปกรณ์ — กด เพิ่มอุปกรณ์</div>'; return; }
+  grid.innerHTML = myDevices.map(d => `<button class="device-btn" id="dev-${d.id}" onclick='selectDevice(${JSON.stringify(d).replace(/'/g, "\\'")})'>
+    <span class="device-icon">${d.type === 'ac' ? '❄️' : '🚗'}</span>${d.name}</button>`).join('');
+}
+
+function renderReportDeviceFilter() {
+  document.getElementById('report-device').innerHTML = '<option value="all">ทุกอุปกรณ์</option>' + myDevices.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+}
+
+function renderAlertFilter() {
+  document.getElementById('alert-filter').innerHTML = '<option value="all">ทุกอุปกรณ์</option>' + myDevices.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+}
+
+function renderOdoHistoryFilter() {
+  const cars = myDevices.filter(d => d.type === 'car');
+  document.getElementById('odo-history-filter').innerHTML = '<option value="all">ทุกคัน</option>' + cars.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+}
+
+function renderSettingsDevices() {
+  const list = document.getElementById('settings-devices-list');
+  if (!myDevices.length) { list.innerHTML = '<div class="empty-state">ยังไม่มีอุปกรณ์</div>'; return; }
+  list.innerHTML = myDevices.map(d => `<div class="settings-item">
+    <div class="settings-item-left"><span>${d.type === 'ac' ? '❄️' : '🚗'}</span><span>${d.name}</span><span class="badge badge-${d.type}">${d.type === 'ac' ? 'แอร์' : 'รถยนต์'}</span></div>
+    <button class="btn-sm-danger" onclick="deleteDevice('${d.id}')">ลบ</button></div>`).join('');
+}
+
+function renderCarInfoSection() {
+  const cars = myDevices.filter(d => d.type === 'car');
+  const section = document.getElementById('car-info-section');
+  if (!cars.length) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  document.getElementById('car-info-list').innerHTML = cars.map(car => `
+    <div class="car-info-card">
+      <div class="car-info-name">🚗 ${car.name}</div>
+      <div class="car-info-fields">
+        <div class="car-info-field"><label>ประกัน — วันเริ่ม</label><input type="date" id="ins-start-${car.id}" value="${car.insurance_start || ''}"></div>
+        <div class="car-info-field"><label>ประกัน — วันหมดอายุ</label><input type="date" id="ins-end-${car.id}" value="${car.insurance_end || ''}"></div>
+        <div class="car-info-field"><label>ภาษีรถ — วันครบกำหนด</label><input type="date" id="tax-due-${car.id}" value="${car.tax_due_date || ''}"></div>
+      </div>
+    </div>`).join('');
+}
+
+async function saveCarInfoAll() {
+  const cars = myDevices.filter(d => d.type === 'car');
+  showToast('car-info-toast', '⏳ กำลังบันทึก...', 'pending');
+  for (const car of cars) {
+    await sb.from('devices').update({
+      insurance_start: document.getElementById('ins-start-' + car.id)?.value || null,
+      insurance_end: document.getElementById('ins-end-' + car.id)?.value || null,
+      tax_due_date: document.getElementById('tax-due-' + car.id)?.value || null
+    }).eq('id', car.id);
+  }
+  await loadDevices();
+  showToast('car-info-toast', '✅ บันทึกสำเร็จ!', 'success');
+}
+
+function selectDevice(d) {
+  if (typeof d === 'string') d = JSON.parse(d);
+  if (selectedDevice) { const old = document.getElementById('dev-' + selectedDevice.id); if (old) old.classList.remove('selected'); }
+  selectedDevice = d;
+  const btn = document.getElementById('dev-' + d.id); if (btn) btn.classList.add('selected');
+  document.getElementById('form-card').style.display = 'block';
+  document.getElementById('form-title').textContent = d.name;
+  document.getElementById('form-ac').style.display = d.type === 'ac' ? 'block' : 'none';
+  document.getElementById('form-car').style.display = d.type === 'car' ? 'block' : 'none';
+  populateTechDropdown(d.type);
+  populateDetailDropdown(d.type);
+  showToast('entry-toast', '', '');
+  document.getElementById('form-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function addDevice() {
+  const name = document.getElementById('new-device-name').value.trim();
+  const type = document.getElementById('new-device-type').value;
+  if (!name) { alert('กรุณากรอกชื่ออุปกรณ์'); return; }
+  const { error } = await sb.from('devices').insert({ user_id: currentUser.id, name, type });
+  if (error) { alert('เกิดข้อผิดพลาด: ' + error.message); return; }
+  document.getElementById('new-device-name').value = '';
+  closeModal('modal-device');
+  await loadDevices();
+}
+
+async function deleteDevice(id) {
+  if (!confirm('ลบอุปกรณ์นี้? ข้อมูลทั้งหมดจะถูกลบด้วย')) return;
+  await sb.from('devices').delete().eq('id', id);
+  if (selectedDevice?.id === id) { selectedDevice = null; document.getElementById('form-card').style.display = 'none'; }
+  await loadDevices();
+}
+
+// ====== CUSTOM DETAILS ======
+async function loadCustomDetails() {
+  const { data } = await sb.from('custom_details').select('*').eq('user_id', currentUser.id).order('detail');
+  myCustomDetails = data || [];
+  renderSettingsDetails();
+}
+
+function getDetailsForType(type) {
+  const defaults = type === 'ac' ? DEFAULT_AC_DETAILS : DEFAULT_CAR_DETAILS;
+  const customs = myCustomDetails.filter(d => d.device_type === type).map(d => d.detail);
+  return [...defaults, ...customs];
+}
+
+function populateDetailDropdown(type) {
+  const sel = document.getElementById(type === 'ac' ? 'ac-detail' : 'car-detail');
+  sel.innerHTML = '<option value="">— เลือก —</option>' + getDetailsForType(type).map(d => `<option>${d}</option>`).join('');
+}
+
+function renderSettingsDetails() {
+  ['ac', 'car'].forEach(type => {
+    const customs = myCustomDetails.filter(d => d.device_type === type);
+    document.getElementById(`settings-${type}-details-list`).innerHTML = customs.length
+      ? customs.map(d => `<div class="settings-item"><div class="settings-item-left"><span>🔧</span><span>${d.detail}</span></div><button class="btn-sm-danger" onclick="deleteCustomDetail('${d.id}','${type}')">ลบ</button></div>`).join('')
+      : '<div class="empty-state">ยังไม่มีรายการเพิ่มเติม</div>';
+  });
+}
+
+async function addCustomDetail(type) {
+  const inputId = type === 'ac' ? 'new-ac-detail' : 'new-car-detail';
+  const detail = document.getElementById(inputId).value.trim();
+  if (!detail) { alert('กรุณากรอกชื่อรายการ'); return; }
+  if (getDetailsForType(type).includes(detail)) { alert('รายการนี้มีอยู่แล้ว'); return; }
+  const { error } = await sb.from('custom_details').insert({ user_id: currentUser.id, device_type: type, detail });
+  if (error) { alert('เกิดข้อผิดพลาด: ' + error.message); return; }
+  document.getElementById(inputId).value = '';
+  await loadCustomDetails();
+  if (selectedDevice?.type === type) populateDetailDropdown(type);
+}
+
+async function deleteCustomDetail(id, type) {
+  if (!confirm('ลบรายการนี้?')) return;
+  await sb.from('custom_details').delete().eq('id', id);
+  await loadCustomDetails();
+  if (selectedDevice?.type === type) populateDetailDropdown(type);
+}
+
+// ====== TECHNICIANS ======
+async function loadTechnicians() {
+  const { data } = await sb.from('technicians').select('*').eq('user_id', currentUser.id).order('name');
+  myTechnicians = data || [];
+  renderSettingsTech();
+}
+
+function renderSettingsTech() {
+  const acItems = myTechnicians.filter(t => t.type === 'ac');
+  const carItems = myTechnicians.filter(t => t.type === 'car');
+  document.getElementById('settings-ac-tech-list').innerHTML = acItems.length ? acItems.map(t => `<div class="settings-item"><div class="settings-item-left"><span>👷</span><span>${t.name}</span></div><button class="btn-sm-danger" onclick="deleteTechnician('${t.id}')">ลบ</button></div>`).join('') : '<div class="empty-state">ยังไม่มีช่าง</div>';
+  document.getElementById('settings-car-garage-list').innerHTML = carItems.length ? carItems.map(t => `<div class="settings-item"><div class="settings-item-left"><span>🏪</span><span>${t.name}</span></div><button class="btn-sm-danger" onclick="deleteTechnician('${t.id}')">ลบ</button></div>`).join('') : '<div class="empty-state">ยังไม่มีอู่</div>';
+}
+
+function populateTechDropdown(type) {
+  const sel = document.getElementById(type === 'ac' ? 'ac-tech' : 'car-garage');
+  sel.innerHTML = '<option value="">— เลือก —</option>' + myTechnicians.filter(t => t.type === type).map(t => `<option>${t.name}</option>`).join('');
+}
+
+async function addTechnician(type) {
+  const inputId = type === 'ac' ? 'new-ac-tech-name' : 'new-car-garage-name';
+  const name = document.getElementById(inputId).value.trim();
+  if (!name) { alert('กรุณากรอกชื่อ'); return; }
+  const { error } = await sb.from('technicians').insert({ user_id: currentUser.id, name, type });
+  if (error) { alert('เกิดข้อผิดพลาด: ' + error.message); return; }
+  document.getElementById(inputId).value = '';
+  await loadTechnicians();
+  if (selectedDevice?.type === type) populateTechDropdown(type);
+}
+
+async function deleteTechnician(id) {
+  if (!confirm('ลบรายการนี้?')) return;
+  await sb.from('technicians').delete().eq('id', id);
+  await loadTechnicians();
+  if (selectedDevice) populateTechDropdown(selectedDevice.type);
+}
+
+// ====== RECORDS ======
+async function submitRecord() {
+  if (!selectedDevice) { alert('กรุณาเลือกอุปกรณ์ก่อน'); return; }
+  const tp = selectedDevice.type;
+  const dateVal = document.getElementById(tp + '-date').value;
+  const detailVal = document.getElementById(tp + '-detail').value;
+  if (!dateVal) { alert('กรุณาเลือก Date'); return; }
+  if (!detailVal) { alert('กรุณาเลือก Detail'); return; }
+  let nextDueDate = null;
+  if (tp === 'ac') {
+    const months = parseInt(document.getElementById('ac-next-months').value) || 0;
+    const fixDate = document.getElementById('ac-next-date').value;
+    if (months > 0) { const d = new Date(dateVal); d.setMonth(d.getMonth() + months); nextDueDate = d.toISOString().split('T')[0]; }
+    else if (fixDate) nextDueDate = fixDate;
+  } else {
+    const months = parseInt(document.getElementById('car-next-months').value) || 0;
+    if (months > 0) { const d = new Date(dateVal); d.setMonth(d.getMonth() + months); nextDueDate = d.toISOString().split('T')[0]; }
+  }
+  const btn = document.getElementById('btn-save'); btn.disabled = true;
+  showToast('entry-toast', '⏳ กำลังบันทึก...', 'pending');
+  const odoVal = tp === 'car' ? (Number(document.getElementById('car-odo').value) || null) : null;
+  const { error } = await sb.from('maintenance_records').insert({
+    device_id: selectedDevice.id, user_id: currentUser.id,
+    date: dateVal, detail: detailVal,
+    amount: Number(document.getElementById(tp + '-amount').value) || 0,
+    technician: tp === 'ac' ? document.getElementById('ac-tech').value : document.getElementById('car-garage').value,
+    remarks: document.getElementById(tp + '-remarks').value,
+    odo: odoVal, next_due_date: nextDueDate,
+    next_due_odo: tp === 'car' ? (Number(document.getElementById('car-next-odo').value) || null) : null,
+    alert_snoozed: false
+  });
+  if (error) { showToast('entry-toast', '❌ ' + error.message, 'error'); }
+  else {
+    if (odoVal) await sb.from('odo_logs').insert({ user_id: currentUser.id, device_id: selectedDevice.id, date: dateVal, odo: odoVal, note: 'จาก Maintenance: ' + detailVal });
+    showToast('entry-toast', '✅ บันทึกสำเร็จ!', 'success');
+    clearForm();
+  }
+  btn.disabled = false;
+}
+
+function clearForm() {
+  if (!selectedDevice) return;
+  const tp = selectedDevice.type;
+  ['detail', 'amount', 'remarks'].forEach(f => { const el = document.getElementById(tp + '-' + f); if (el) el.value = ''; });
+  if (tp === 'ac') { ['ac-tech', 'ac-next-months', 'ac-next-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); }
+  else { ['car-garage', 'car-odo', 'car-next-months', 'car-next-odo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); }
+}
+
+// ====== ODO ======
+async function renderOdoCarGrid() {
+  const grid = document.getElementById('odo-car-grid');
+  const cars = myDevices.filter(d => d.type === 'car');
+  if (!cars.length) { grid.innerHTML = '<div class="empty-state">ยังไม่มีรถยนต์</div>'; return; }
+  const latestOdos = {};
+  for (const car of cars) {
+    const [{ data: odoLog }, { data: maintLog }] = await Promise.all([
+      sb.from('odo_logs').select('odo,date').eq('device_id', car.id).order('date', { ascending: false }).limit(1),
+      sb.from('maintenance_records').select('odo,date').eq('device_id', car.id).not('odo', 'is', null).order('date', { ascending: false }).limit(1)
+    ]);
+    const candidates = [...(odoLog || []), ...(maintLog || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+    latestOdos[car.id] = candidates.length ? candidates[0] : null;
+  }
+  grid.innerHTML = cars.map(car => {
+    const latest = latestOdos[car.id];
+    return `<div class="odo-car-card">
+      <div class="odo-car-name">🚗 ${car.name}</div>
+      <div class="odo-current">${latest ? Number(latest.odo).toLocaleString() + ' km' : 'ยังไม่มีข้อมูล'}</div>
+      <div class="odo-date">${latest ? 'อัพเดต: ' + latest.date : ''}</div>
+      <div class="odo-input-row">
+        <input type="number" id="odo-input-${car.id}" placeholder="ODO ใหม่ (km)" min="0">
+        <input type="text" id="odo-note-${car.id}" placeholder="หมายเหตุ">
+        <button class="btn-sm-green" onclick="saveOdoLog('${car.id}')">บันทึก</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function saveOdoLog(deviceId) {
+  const odoVal = document.getElementById('odo-input-' + deviceId).value;
+  const noteVal = document.getElementById('odo-note-' + deviceId).value;
+  const dateVal = document.getElementById('odo-log-date').value;
+  if (!odoVal) { alert('กรุณากรอก ODO'); return; }
+  const { error } = await sb.from('odo_logs').insert({ user_id: currentUser.id, device_id: deviceId, date: dateVal, odo: Number(odoVal), note: noteVal || null });
+  if (error) { alert('บันทึกไม่สำเร็จ: ' + error.message); return; }
+  document.getElementById('odo-input-' + deviceId).value = '';
+  document.getElementById('odo-note-' + deviceId).value = '';
+  await Promise.all([renderOdoCarGrid(), loadOdoHistory(), loadAlerts()]);
+}
+
+async function loadOdoHistory() {
+  const tbody = document.getElementById('odo-history-body');
+  const filterDev = document.getElementById('odo-history-filter').value;
+  let query = sb.from('odo_logs').select('*, devices(name)').eq('user_id', currentUser.id).order('date', { ascending: false }).limit(50);
+  if (filterDev !== 'all') query = query.eq('device_id', filterDev);
+  const { data } = await query;
+  if (!(data || []).length) { tbody.innerHTML = '<tr><td colspan="5" class="empty-state">ยังไม่มีประวัติ ODO</td></tr>'; return; }
+  tbody.innerHTML = data.map(r => `<tr>
+    <td style="white-space:nowrap">${r.date}</td>
+    <td><span class="badge badge-car">${r.devices?.name || '-'}</span></td>
+    <td style="text-align:right;font-weight:600">${Number(r.odo).toLocaleString()} km</td>
+    <td style="color:#888">${r.note || '-'}</td>
+    <td><button class="btn-sm-danger" onclick="deleteOdoLog('${r.id}')">ลบ</button></td>
+  </tr>`).join('');
+}
+
+async function deleteOdoLog(id) {
+  if (!confirm('ลบรายการนี้?')) return;
+  await sb.from('odo_logs').delete().eq('id', id);
+  await Promise.all([renderOdoCarGrid(), loadOdoHistory()]);
+}
+
+// ====== ALERTS ======
+async function loadAlerts() {
+  const container = document.getElementById('alert-list');
+  container.innerHTML = '<div class="empty-state">⏳ กำลังโหลด...</div>';
+  const filterDev = document.getElementById('alert-filter').value;
+  const today = new Date();
+  const cards = [];
+
+  let query = sb.from('maintenance_records').select('*, devices(name,type)').eq('user_id', currentUser.id).order('date', { ascending: false });
+  if (filterDev !== 'all') query = query.eq('device_id', filterDev);
+  const { data: allRecs } = await query;
+
+  const latestMap = {};
+  (allRecs || []).forEach(r => { const key = r.device_id + '|' + r.detail; if (!latestMap[key]) latestMap[key] = r; });
+
+  const cars = myDevices.filter(d => d.type === 'car' && (filterDev === 'all' || d.id === filterDev));
+  const currentOdoMap = {};
+  for (const car of cars) {
+    const [{ data: odoLog }, { data: maintLog }] = await Promise.all([
+      sb.from('odo_logs').select('odo,date').eq('device_id', car.id).order('date', { ascending: false }).limit(1),
+      sb.from('maintenance_records').select('odo,date').eq('device_id', car.id).not('odo', 'is', null).order('date', { ascending: false }).limit(1)
+    ]);
+    const candidates = [...(odoLog || []), ...(maintLog || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+    currentOdoMap[car.id] = candidates.length ? Number(candidates[0].odo) : null;
+  }
+
+  Object.values(latestMap).forEach(r => {
+    if (r.next_due_date) {
+      if (r.alert_snoozed && !showSnoozed) return;
+      const diff = Math.ceil((new Date(r.next_due_date) - today) / (1000 * 60 * 60 * 24));
+      const cls = diff < 0 ? 'overdue' : diff <= 30 ? 'soon' : 'ok';
+      const icon = diff < 0 ? '⚠️' : diff <= 30 ? '⏰' : '✓';
+      const msg = diff < 0 ? `เกินกำหนด ${Math.abs(diff)} วันแล้ว!` : diff === 0 ? 'ถึงกำหนดวันนี้!' : `อีก ${diff} วัน (${r.next_due_date})`;
+      const snoozeBtn = r.alert_snoozed
+        ? `<button class="btn-sm" style="margin-top:8px" onclick="unsnoozeRecord('${r.id}')">🔔 เปิดอีกครั้ง</button>`
+        : `<button class="btn-sm" style="margin-top:8px" onclick="snoozeRecord('${r.id}')">✅ ทำแล้ว</button>`;
+      cards.push({ priority: r.alert_snoozed ? 99 : diff < 0 ? 0 : diff <= 30 ? 1 : 2, html: `
+        <div class="alert-card ${cls}" style="${r.alert_snoozed ? 'opacity:0.5' : ''}">
+          <div class="alert-card-title">${icon} ${r.devices?.name || '-'} — ${r.detail}</div>
+          <div class="alert-card-sub">📅 ${msg}<br>บันทึกล่าสุด: ${r.date}${r.odo ? ' | ODO: ' + Number(r.odo).toLocaleString() + ' km' : ''}</div>
+          ${snoozeBtn}
+        </div>` });
+    }
+    if (r.next_due_odo && r.devices?.type === 'car') {
+      if (r.alert_snoozed && !showSnoozed) return;
+      const curOdo = currentOdoMap[r.device_id];
+      const remaining = curOdo ? r.next_due_odo - curOdo : null;
+      let cls, icon, msg;
+      if (curOdo === null) { cls = 'soon'; icon = '📏'; msg = 'ยังไม่มี ODO ปัจจุบัน'; }
+      else if (curOdo >= r.next_due_odo) { cls = 'overdue'; icon = '⚠️'; msg = `เกินระยะแล้ว! ODO ปัจจุบัน ${Number(curOdo).toLocaleString()} km`; }
+      else if (remaining <= 1000) { cls = 'soon'; icon = '⏰'; msg = `เหลืออีก ${Number(remaining).toLocaleString()} km`; }
+      else { cls = 'ok'; icon = '✓'; msg = `เหลืออีก ${Number(remaining).toLocaleString()} km`; }
+      const snoozeBtn = r.alert_snoozed
+        ? `<button class="btn-sm" style="margin-top:8px" onclick="unsnoozeRecord('${r.id}')">🔔 เปิดอีกครั้ง</button>`
+        : `<button class="btn-sm" style="margin-top:8px" onclick="snoozeRecord('${r.id}')">✅ ทำแล้ว</button>`;
+      cards.push({ priority: r.alert_snoozed ? 99 : curOdo >= r.next_due_odo ? 0 : remaining <= 1000 ? 1 : 2, html: `
+        <div class="alert-card ${cls}" style="${r.alert_snoozed ? 'opacity:0.5' : ''}">
+          <div class="alert-card-title">${icon} ${r.devices?.name || '-'} — ${r.detail}</div>
+          <div class="alert-card-sub">📏 ${msg}<br>เป้าหมาย: ${Number(r.next_due_odo).toLocaleString()} km | ปัจจุบัน: ${curOdo ? Number(curOdo).toLocaleString() + ' km' : 'ไม่ทราบ'}</div>
+          ${snoozeBtn}
+        </div>` });
+    }
+  });
+
+  const carDevices = myDevices.filter(d => d.type === 'car' && (filterDev === 'all' || d.id === filterDev));
+  carDevices.forEach(car => {
+    if (car.insurance_end && (!car.insurance_alert_snoozed || showSnoozed)) {
+      const diff = Math.ceil((new Date(car.insurance_end) - today) / (1000 * 60 * 60 * 24));
+      const cls = diff < 0 ? 'overdue' : diff <= 30 ? 'soon' : 'ok';
+      const icon = diff < 0 ? '⚠️' : diff <= 30 ? '⏰' : '✓';
+      const msg = diff < 0 ? `หมดอายุแล้ว ${Math.abs(diff)} วัน` : diff === 0 ? 'หมดอายุวันนี้!' : `อีก ${diff} วัน`;
+      const snoozeBtn = car.insurance_alert_snoozed
+        ? `<button class="btn-sm" style="margin-top:8px" onclick="unsnoozeDevice('${car.id}','insurance')">🔔 เปิดอีกครั้ง</button>`
+        : `<button class="btn-sm" style="margin-top:8px" onclick="snoozeDevice('${car.id}','insurance')">✅ ทำแล้ว</button>`;
+      cards.push({ priority: car.insurance_alert_snoozed ? 99 : diff < 0 ? 0 : diff <= 30 ? 1 : 2, html: `
+        <div class="alert-card ${cls}" style="${car.insurance_alert_snoozed ? 'opacity:0.5' : ''}">
+          <div class="alert-card-title">${icon} ${car.name} — ประกันภัย</div>
+          <div class="alert-card-sub">📋 ${msg}<br>วันหมดอายุ: ${car.insurance_end}${car.insurance_start ? ' | เริ่ม: ' + car.insurance_start : ''}</div>
+          ${snoozeBtn}
+        </div>` });
+    }
+    if (car.tax_due_date && (!car.tax_alert_snoozed || showSnoozed)) {
+      const diff = Math.ceil((new Date(car.tax_due_date) - today) / (1000 * 60 * 60 * 24));
+      const cls = diff < 0 ? 'overdue' : diff <= 60 ? 'soon' : 'ok';
+      const icon = diff < 0 ? '⚠️' : diff <= 60 ? '⏰' : '✓';
+      const msg = diff < 0 ? `เกินกำหนด ${Math.abs(diff)} วันแล้ว` : diff === 0 ? 'ถึงกำหนดวันนี้!' : `อีก ${diff} วัน`;
+      const snoozeBtn = car.tax_alert_snoozed
+        ? `<button class="btn-sm" style="margin-top:8px" onclick="unsnoozeDevice('${car.id}','tax')">🔔 เปิดอีกครั้ง</button>`
+        : `<button class="btn-sm" style="margin-top:8px" onclick="snoozeDevice('${car.id}','tax')">✅ ทำแล้ว</button>`;
+      cards.push({ priority: car.tax_alert_snoozed ? 99 : diff < 0 ? 0 : diff <= 60 ? 1 : 2, html: `
+        <div class="alert-card ${cls}" style="${car.tax_alert_snoozed ? 'opacity:0.5' : ''}">
+          <div class="alert-card-title">${icon} ${car.name} — ภาษีรถยนต์</div>
+          <div class="alert-card-sub">📋 ${msg}<br>ครบกำหนด: ${car.tax_due_date}</div>
+          ${snoozeBtn}
+        </div>` });
+    }
+  });
+
+  if (!cards.length) { container.innerHTML = '<div class="empty-state">ไม่มีรายการแจ้งเตือน 🎉</div>'; return; }
+  cards.sort((a, b) => a.priority - b.priority);
+  const snoozedCount = cards.filter(c => c.priority === 99).length;
+  const toggleBtn = snoozedCount > 0
+    ? `<div style="text-align:right;margin-bottom:10px"><button class="btn-sm" onclick="toggleSnoozed()">${showSnoozed ? '🙈 ซ่อนรายการที่ทำแล้ว' : '👁 แสดงรายการที่ทำแล้ว (' + snoozedCount + ')'}</button></div>`
+    : '';
+  container.innerHTML = toggleBtn + `<div class="alert-grid">${cards.map(c => c.html).join('')}</div>`;
+}
+
+async function snoozeRecord(id) {
+  await sb.from('maintenance_records').update({ alert_snoozed: true }).eq('id', id);
+  loadAlerts();
+}
+
+async function unsnoozeRecord(id) {
+  await sb.from('maintenance_records').update({ alert_snoozed: false }).eq('id', id);
+  loadAlerts();
+}
+
+async function snoozeDevice(id, type) {
+  const update = type === 'insurance' ? { insurance_alert_snoozed: true } : { tax_alert_snoozed: true };
+  await sb.from('devices').update(update).eq('id', id);
+  await loadDevices();
+  loadAlerts();
+}
+
+async function unsnoozeDevice(id, type) {
+  const update = type === 'insurance' ? { insurance_alert_snoozed: false } : { tax_alert_snoozed: false };
+  await sb.from('devices').update(update).eq('id', id);
+  await loadDevices();
+  loadAlerts();
+}
+
+function toggleSnoozed() {
+  showSnoozed = !showSnoozed;
+  loadAlerts();
+}
+
+// ====== REPORT ======
+async function filterReportType() {
+  const tf = document.getElementById('report-type').value;
+  let details = tf === 'ac' ? getDetailsForType('ac') : tf === 'car' ? getDetailsForType('car') : [...getDetailsForType('ac'), ...getDetailsForType('car')];
+  document.getElementById('report-detail').innerHTML = '<option value="all">ทุก Detail</option>' + details.map(d => `<option>${d}</option>`).join('');
+  await loadReport();
+}
+
+async function loadReport() {
+  const tbody = document.getElementById('report-body');
+  tbody.innerHTML = '<tr><td colspan="9" class="empty-state">⏳ กำลังโหลด...</td></tr>';
+  const df = document.getElementById('report-device').value;
+  const tf = document.getElementById('report-type').value;
+  const detail = document.getElementById('report-detail').value;
+  const kw = document.getElementById('report-search').value.toLowerCase();
+  let query = sb.from('maintenance_records').select('*, devices(name,type)').eq('user_id', currentUser.id).order('date', { ascending: false });
+  if (df !== 'all') query = query.eq('device_id', df);
+  if (tf !== 'all') { const ids = myDevices.filter(d => d.type === tf).map(d => d.id); query = query.in('device_id', ids.length ? ids : ['none']); }
+  if (detail !== 'all') query = query.eq('detail', detail);
+  const { data, error } = await query;
+  if (error) { tbody.innerHTML = '<tr><td colspan="9" class="empty-state">❌ โหลดไม่สำเร็จ</td></tr>'; return; }
+  let rows = data || [];
+  if (kw) rows = rows.filter(r => (r.detail || '').toLowerCase().includes(kw) || (r.technician || '').toLowerCase().includes(kw) || (r.remarks || '').toLowerCase().includes(kw) || (r.devices?.name || '').toLowerCase().includes(kw));
+  const totalAmt = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  document.getElementById('sum-total').textContent = rows.length;
+  document.getElementById('sum-amount').textContent = '฿' + totalAmt.toLocaleString();
+  document.getElementById('sum-month').textContent = rows.filter(r => (r.date || '').startsWith(thisMonth)).length;
+  if (!rows.length) { tbody.innerHTML = '<tr><td colspan="9" class="empty-state">ไม่มีข้อมูล</td></tr>'; return; }
+  const today = new Date();
+  tbody.innerHTML = rows.map(r => {
+    let ab = '';
+    if (r.next_due_date) { const diff = Math.ceil((new Date(r.next_due_date) - today) / (1000 * 60 * 60 * 24)); ab = diff < 0 ? `<span style="color:#A32D2D;font-size:12px">⚠️ เกิน ${Math.abs(diff)} วัน</span>` : diff <= 30 ? `<span style="color:#633806;font-size:12px">⏰ อีก ${diff} วัน</span>` : `<span style="color:#0F6E56;font-size:12px">✓ ${r.next_due_date}</span>`; }
+    if (r.next_due_odo) ab += `${ab ? '<br>' : ''}<span style="color:#666;font-size:11px">📏 ${Number(r.next_due_odo).toLocaleString()} km</span>`;
+    return `<tr>
+      <td style="white-space:nowrap">${r.date}</td>
+      <td><span class="badge badge-${r.devices?.type || 'ac'}">${r.devices?.name || '-'}</span></td>
+      <td>${r.detail}</td>
+      <td style="text-align:right">${r.odo ? Number(r.odo).toLocaleString() + ' km' : '-'}</td>
+      <td style="text-align:right">${r.amount ? Number(r.amount).toLocaleString() : '-'}</td>
+      <td>${r.technician || '-'}</td>
+      <td>${ab || '-'}</td>
+      <td style="color:#888;max-width:120px">${r.remarks || '-'}</td>
+      <td><button class="btn-sm-danger" onclick="deleteRecord('${r.id}')">ลบ</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function deleteRecord(id) {
+  if (!confirm('ลบรายการนี้?')) return;
+  await sb.from('maintenance_records').delete().eq('id', id);
+  loadReport();
+}
+
+function exportCSV() {
+  const rows = document.querySelectorAll('#report-body tr');
+  if (!rows.length) return;
+  const csv = [['วันที่', 'อุปกรณ์', 'Detail', 'ODO', 'Amount', 'ช่าง/อู่', 'แจ้งเตือน', 'Remarks']].concat(
+    [...rows].map(r => [...r.querySelectorAll('td')].slice(0, 8).map(td => '"' + td.textContent.trim().replace(/\n/g, ' ') + '"'))
+  ).map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+  a.download = 'maintenance_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+}
+
+// ====== ADMIN ======
+async function loadAdminUsers() {
+  const tbody = document.getElementById('admin-users-body');
+  tbody.innerHTML = '<tr><td colspan="6" class="empty-state">⏳</td></tr>';
+  const { data } = await sb.from('users').select('*').order('created_at');
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">ไม่มี User</td></tr>'; return; }
+  tbody.innerHTML = data.map(u => `<tr>
+    <td>${u.name}</td>
+    <td style="color:#888;font-size:13px">${u.email}</td>
+    <td><span class="badge badge-${u.role}">${u.role}</span></td>
+    <td><span class="badge badge-${u.subscription_status}">${u.subscription_status}</span></td>
+    <td style="color:#888;font-size:13px">${u.subscription_end_date || '-'}</td>
+    <td><select onchange="updateUserSub('${u.id}',this.value)" style="font-size:12px;padding:4px 8px;border:1px solid #ddd;border-radius:6px;font-family:inherit;background:#fff">
+      <option value="">แก้ไข...</option>
+      <option value="active">→ Active</option>
+      <option value="trial">→ Trial</option>
+      <option value="expired">→ Expired</option>
+    </select></td>
+  </tr>`).join('');
+}
+
+async function updateUserSub(userId, status) {
+  if (!status) return;
+  await sb.from('users').update({ subscription_status: status }).eq('id', userId);
+  loadAdminUsers();
+}
+
+async function addUser() {
+  const name = document.getElementById('new-user-name').value.trim();
+  const email = document.getElementById('new-user-email').value.trim();
+  const pass = document.getElementById('new-user-password').value;
+  const role = document.getElementById('new-user-role').value;
+  const sub = document.getElementById('new-user-sub').value;
+  const expiry = document.getElementById('new-user-expiry').value;
+  if (!name || !email || !pass) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
+  const { data, error } = await sb.auth.signUp({ email, password: pass });
+  if (error) { alert('สร้าง User ไม่สำเร็จ: ' + error.message); return; }
+  await sb.from('users').insert({ id: data.user.id, email, name, role, subscription_status: sub, subscription_end_date: expiry || null });
+  closeModal('modal-user');
+  ['new-user-name', 'new-user-email', 'new-user-password', 'new-user-expiry'].forEach(id => document.getElementById(id).value = '');
+  loadAdminUsers();
+}
+
+// ====== UTILS ======
+function switchTab(tab) {
+  ['entry', 'report', 'alerts', 'settings', 'admin'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', ['entry', 'report', 'alerts', 'settings', 'admin'][i] === tab);
+  });
+  if (tab === 'report') filterReportType();
+  if (tab === 'alerts') { renderOdoCarGrid(); loadOdoHistory(); loadAlerts(); }
+  if (tab === 'admin') loadAdminUsers();
+  if (tab === 'settings') { renderSettingsDevices(); renderSettingsTech(); renderSettingsDetails(); renderCarInfoSection(); }
+}
+
+function showToast(id, msg, cls) {
+  const t = document.getElementById(id); if (!t) return;
+  t.textContent = msg;
+  t.className = 'toast' + (cls ? ' ' + cls : '');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./service-worker.js');
+    }
+
+
+window.addEventListener('load', async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session?.user) await initApp(data.session.user);
+});
+</script>
+</body>
+</html>
