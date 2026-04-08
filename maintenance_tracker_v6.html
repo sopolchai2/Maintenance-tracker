@@ -1626,7 +1626,7 @@ async function addUser() {
     document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
   });
   document.querySelectorAll('.tab').forEach((el, i) => {
-    el.classList.toggle('active', ['entry', 'report', 'alerts', 'dashboard', 'settings', 'admin'][i] === tab);
+    el.classList.toggle('active', ['entry', 'report', 'alerts', 'settings', 'dashboard','admin'][i] === tab);
   });
   if (tab === 'report') filterReportType();
   if (tab === 'dashboard') { initDashboardFilters(); loadDashboard(); }
