@@ -1622,7 +1622,7 @@ async function addUser() {
 
 // ====== UTILS ======
       function switchTab(tab) {
-  ['entry', 'report', 'alerts', 'dashboard', 'settings', 'admin'].forEach(t => {
+  ['entry', 'report', 'alerts', 'settings', 'dashboard', 'admin'].forEach(t => {
     document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
   });
   document.querySelectorAll('.tab').forEach((el, i) => {
