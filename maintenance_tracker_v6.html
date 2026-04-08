@@ -776,6 +776,7 @@
       <button class="tab" onclick="switchTab('report')">📊 รายงาน</button>
       <button class="tab" onclick="switchTab('alerts')">🔔 แจ้งเตือน</button>
       <button class="tab" onclick="switchTab('settings')">⚙️ ตั้งค่า</button>
+        <button class="tab" onclick="switchTab('dashboard')">📈 Dashboard</button>
       <button class="tab" id="tab-admin-btn" style="display:none" onclick="switchTab('admin')">👑 Admin</button>
     </div>
 
@@ -941,6 +942,39 @@
       </div>
     </div>
 
+<!-- TAB: Dashboard -->
+<div id="tab-dashboard" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="section-label">ภาพรวมค่าใช้จ่าย</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="dash-year" onchange="loadDashboard()" style="font-size:13px;padding:6px 10px;border:1px solid #ddd;border-radius:8px;font-family:inherit;background:#fff"></select>
+        <select id="dash-device" onchange="loadDashboard()" style="font-size:13px;padding:6px 10px;border:1px solid #ddd;border-radius:8px;font-family:inherit;background:#fff"><option value="all">ทุกอุปกรณ์</option></select>
+      </div>
+    </div>
+    <div class="summary-grid" style="margin-bottom:1.5rem">
+      <div class="summary-card"><div class="s-label">ค่าใช้จ่ายปีนี้</div><div class="s-val" id="dash-total-year">—</div></div>
+      <div class="summary-card"><div class="s-label">เฉลี่ยต่อเดือน</div><div class="s-val" id="dash-avg-month">—</div></div>
+      <div class="summary-card"><div class="s-label">รายการทั้งหมด</div><div class="s-val" id="dash-total-count">—</div></div>
+    </div>
+    <div style="margin-bottom:2rem">
+      <div style="font-size:13px;font-weight:600;color:#666;margin-bottom:12px">ค่าใช้จ่ายรายเดือน (฿)</div>
+      <canvas id="chart-monthly" height="80"></canvas>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#666;margin-bottom:12px">แยกตามอุปกรณ์ (฿)</div>
+        <canvas id="chart-device"></canvas>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#666;margin-bottom:12px">จำนวนครั้งแยกตามประเภท</div>
+        <canvas id="chart-type"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+      
     <!-- TAB: Admin -->
     <div id="tab-admin" style="display:none">
       <div class="card">
@@ -1587,19 +1621,79 @@ async function addUser() {
 }
 
 // ====== UTILS ======
-function switchTab(tab) {
-  ['entry', 'report', 'alerts', 'settings', 'admin'].forEach(t => {
+      function switchTab(tab) {
+  ['entry', 'report', 'alerts', 'dashboard', 'settings', 'admin'].forEach(t => {
     document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
   });
   document.querySelectorAll('.tab').forEach((el, i) => {
-    el.classList.toggle('active', ['entry', 'report', 'alerts', 'settings', 'admin'][i] === tab);
+    el.classList.toggle('active', ['entry', 'report', 'alerts', 'dashboard', 'settings', 'admin'][i] === tab);
   });
   if (tab === 'report') filterReportType();
+  if (tab === 'dashboard') { initDashboardFilters(); loadDashboard(); }
   if (tab === 'alerts') { renderOdoCarGrid(); loadOdoHistory(); loadAlerts(); }
   if (tab === 'admin') loadAdminUsers();
   if (tab === 'settings') { renderSettingsDevices(); renderSettingsTech(); renderSettingsDetails(); renderCarInfoSection(); }
 }
+let chartMonthly = null, chartDevice = null, chartType = null;
 
+async function loadDashboard() {
+  const year = document.getElementById('dash-year').value;
+  const deviceFilter = document.getElementById('dash-device').value;
+  let query = sb.from('maintenance_records')
+    .select('*, devices(name,type)')
+    .eq('user_id', currentUser.id)
+    .gte('date', year + '-01-01')
+    .lte('date', year + '-12-31')
+    .order('date');
+  if (deviceFilter !== 'all') query = query.eq('device_id', deviceFilter);
+  const { data } = await query;
+  const rows = data || [];
+  const totalAmt = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  document.getElementById('dash-total-year').textContent = '฿' + totalAmt.toLocaleString();
+  document.getElementById('dash-avg-month').textContent = '฿' + Math.round(totalAmt / 12).toLocaleString();
+  document.getElementById('dash-total-count').textContent = rows.length;
+  const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const monthlyAmt = Array(12).fill(0);
+  rows.forEach(r => { const m = new Date(r.date).getMonth(); monthlyAmt[m] += Number(r.amount) || 0; });
+  if (chartMonthly) chartMonthly.destroy();
+  chartMonthly = new Chart(document.getElementById('chart-monthly'), {
+    type: 'bar',
+    data: { labels: months, datasets: [{ label: 'ค่าใช้จ่าย (฿)', data: monthlyAmt, backgroundColor: '#1D9E75', borderRadius: 6 }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '฿' + v.toLocaleString() } } } }
+  });
+  const deviceMap = {};
+  rows.forEach(r => { const name = r.devices?.name || 'อื่นๆ'; deviceMap[name] = (deviceMap[name] || 0) + (Number(r.amount) || 0); });
+  const colors = ['#1D9E75','#378ADD','#D85A30','#BA7517','#D4537E','#7F77DD','#639922','#E24B4A','#888780','#5DCAA5'];
+  if (chartDevice) chartDevice.destroy();
+  chartDevice = new Chart(document.getElementById('chart-device'), {
+    type: 'doughnut',
+    data: { labels: Object.keys(deviceMap), datasets: [{ data: Object.values(deviceMap), backgroundColor: colors }] },
+    options: { plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+  });
+  const typeMap = {};
+  rows.forEach(r => { typeMap[r.detail] = (typeMap[r.detail] || 0) + 1; });
+  const sorted = Object.entries(typeMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (chartType) chartType.destroy();
+  chartType = new Chart(document.getElementById('chart-type'), {
+    type: 'bar',
+    data: { labels: sorted.map(([k]) => k.length > 20 ? k.slice(0,18)+'...' : k), datasets: [{ label: 'ครั้ง', data: sorted.map(([,v]) => v), backgroundColor: '#378ADD', borderRadius: 6 }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+}
+
+function initDashboardFilters() {
+  const currentYear = new Date().getFullYear();
+  const sel = document.getElementById('dash-year');
+  sel.innerHTML = '';
+  for (let y = currentYear; y >= currentYear - 4; y--) {
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y + ' (' + (y + 543) + ')';
+    sel.appendChild(o);
+  }
+  document.getElementById('dash-device').innerHTML = '<option value="all">ทุกอุปกรณ์</option>' + myDevices.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+}
+
+    
 function showToast(id, msg, cls) {
   const t = document.getElementById(id); if (!t) return;
   t.textContent = msg;
